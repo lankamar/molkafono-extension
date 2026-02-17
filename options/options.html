@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Configuración Molkáfono</title>
+    <link rel="stylesheet" href="options.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="glass-background"></div>
+    <div class="container">
+        <h1>Configuración</h1>
+
+        <div class="field-group">
+            <label for="apiKey">OpenRouter API Key</label>
+            <div class="input-wrapper">
+                <input type="password" id="apiKey" placeholder="sk-or-v1-...">
+                <button id="toggleVisible" class="icon-btn">👁️</button>
+            </div>
+            <p class="hint">Tu clave para acceder a la inteligencia de la central.</p>
+        </div>
+
+        <button id="saveBtn" class="primary-btn">
+            GUARDAR CONFIGURACIÓN
+        </button>
+
+        <div id="status"></div>
+    </div>
+    <script src="options.js"></script>
+</body>
+
+</html>
