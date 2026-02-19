@@ -17,59 +17,51 @@ document.addEventListener('DOMContentLoaded', () => {
     const uploadBtn = document.getElementById('uploadBtn');
     const fileInput = document.getElementById('fileInput');
 
-    let synth = window.speechSynthesis;
-    let voices = [];
-
-    // --- Voice Logic (Microsoft First) ---
+    // --- Voice Logic (chrome.tts for full system voice list) ---
     function populateVoices() {
-        voices = synth.getVoices();
-
-        // Filter and Sort: Spanish first, within Spanish: Microsoft > Google > Others
-        voices.sort((a, b) => {
-            const tempA = a.lang.startsWith('es') || a.name.includes('Spanish');
-            const tempB = b.lang.startsWith('es') || b.name.includes('Spanish');
-
-            if (tempA && !tempB) return -1;
-            if (!tempA && tempB) return 1;
-
-            if (tempA && tempB) {
-                const aIsMs = a.name.includes('Microsoft');
-                const bIsMs = b.name.includes('Microsoft');
-                if (aIsMs && !bIsMs) return -1;
-                if (!aIsMs && bIsMs) return 1;
-            }
-            return 0;
-        });
-
-        voiceSelect.innerHTML = '';
-        voices.forEach((voice) => {
-            const option = document.createElement('option');
-            option.textContent = `${voice.name} (${voice.lang})`;
-            option.value = voice.name;
-            voiceSelect.appendChild(option);
-        });
-
-        // Load saved voice
-        chrome.storage.sync.get(['selectedVoice', 'rate'], (result) => {
-            if (result.selectedVoice) {
-                let match = Array.from(voiceSelect.options).find(opt => opt.value === result.selectedVoice);
-                if (match) {
-                    voiceSelect.value = result.selectedVoice;
-                } else {
-                    const msVoice = Array.from(voiceSelect.options).find(opt => opt.text.includes('Microsoft') && (opt.text.includes('Spanish') || opt.text.includes('es')));
-                    if (msVoice) voiceSelect.value = msVoice.value;
+        chrome.tts.getVoices((ttsVoices) => {
+            // Sort: Spanish first, within Spanish: Microsoft > Google > Others
+            ttsVoices.sort((a, b) => {
+                const aEs = (a.lang || '').startsWith('es') || (a.voiceName || '').includes('Spanish');
+                const bEs = (b.lang || '').startsWith('es') || (b.voiceName || '').includes('Spanish');
+                if (aEs && !bEs) return -1;
+                if (!aEs && bEs) return 1;
+                if (aEs && bEs) {
+                    const aMs = (a.voiceName || '').includes('Microsoft');
+                    const bMs = (b.voiceName || '').includes('Microsoft');
+                    if (aMs && !bMs) return -1;
+                    if (!aMs && bMs) return 1;
                 }
-            }
-            if (result.rate) {
-                rateInput.value = result.rate;
-            }
+                return 0;
+            });
+
+            voiceSelect.innerHTML = '';
+            ttsVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.voiceName} (${voice.lang || ''})`;
+                option.value = voice.voiceName;
+                voiceSelect.appendChild(option);
+            });
+
+            // Load saved voice
+            chrome.storage.sync.get(['selectedVoice', 'rate'], (result) => {
+                if (result.selectedVoice) {
+                    const match = Array.from(voiceSelect.options).find(opt => opt.value === result.selectedVoice);
+                    if (match) {
+                        voiceSelect.value = result.selectedVoice;
+                    } else {
+                        const msVoice = Array.from(voiceSelect.options).find(opt => opt.text.includes('Microsoft') && (opt.text.includes('Spanish') || opt.text.includes('es')));
+                        if (msVoice) voiceSelect.value = msVoice.value;
+                    }
+                }
+                if (result.rate) {
+                    rateInput.value = result.rate;
+                }
+            });
         });
     }
 
     populateVoices();
-    if (speechSynthesis.onvoiceschanged !== undefined) {
-        speechSynthesis.onvoiceschanged = populateVoices;
-    }
 
     voiceSelect.addEventListener('change', () => {
         chrome.storage.sync.set({ selectedVoice: voiceSelect.value });
@@ -82,29 +74,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Core Functionality ---
 
     function speak(text) {
-        if (synth.speaking) {
-            synth.cancel();
-        }
+        chrome.tts.stop();
         if (text !== '') {
-            const utterance = new SpeechSynthesisUtterance(text);
-            const selectedOption = voiceSelect.selectedOptions[0]?.value;
-            const selectedVoice = voices.find(v => v.name === selectedOption);
-
-            if (selectedVoice) {
-                utterance.voice = selectedVoice;
-            }
-
-            utterance.rate = parseFloat(rateInput.value) || 1;
+            const voiceName = voiceSelect.value || undefined;
+            const rate = parseFloat(rateInput.value) || 1;
 
             visualizerBar.classList.add('active');
-            utterance.onend = () => {
-                visualizerBar.classList.remove('active');
-            };
-            utterance.onerror = () => {
-                visualizerBar.classList.remove('active');
-            };
 
-            synth.speak(utterance);
+            chrome.tts.speak(text, {
+                voiceName: voiceName,
+                rate: rate,
+                onEvent: (event) => {
+                    if (['end', 'interrupted', 'cancelled', 'error'].includes(event.type)) {
+                        visualizerBar.classList.remove('active');
+                    }
+                    if (event.type === 'error') {
+                        console.error('❌ Error en TTS:', event.errorMessage);
+                    }
+                }
+            });
         }
     }
 
@@ -217,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Close Response Panel
     closeResponseBtn.addEventListener('click', () => {
         responseBox.classList.remove('visible');
-        synth.cancel(); // Stop speaking
+        chrome.tts.stop(); // Stop speaking
         visualizerBar.classList.remove('active');
     });
 });

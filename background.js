@@ -28,7 +28,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 function speakText(text) {
     // Obtener voz configurada
     chrome.storage.sync.get(['selectedVoice'], (result) => {
-        const voiceName = result.selectedVoice ? result.selectedVoice.split(' (')[0] : null;
+        const voiceName = result.selectedVoice || null;
 
         chrome.tts.speak(text, {
             voiceName: voiceName,
