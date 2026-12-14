@@ -11,7 +11,7 @@
 
 3. **Carga la Extensión**:
    - Clic en **"Cargar extensión sin empaquetar"**
-   - Selecciona la carpeta: `C:\Users\Teresa\.gemini\antigravity\Antigravity-Sync\antigravity-voice-companion\extension`
+   - Selecciona la carpeta: `la carpeta donde descargaste este repositorio`
 
 4. **Verifica que se cargó**:
    - Deberías ver "Antigravity Hub" en la lista
@@ -151,4 +151,4 @@ Una vez que todos los tests pasen:
 
 ---
 
-**Ubicación del proyecto**: `C:\Users\Teresa\.gemini\antigravity\Antigravity-Sync\antigravity-voice-companion\extension`
+**Ubicación del proyecto**: `la carpeta donde descargaste este repositorio`

@@ -27,12 +27,11 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 // --- 3. Función de TTS (Text-to-Speech) ---
 function speakText(text) {
     // Obtener voz configurada
-    chrome.storage.sync.get(['selectedVoice'], (result) => {
-        const voiceName = result.selectedVoice ? result.selectedVoice.split(' (')[0] : null;
-
-        chrome.tts.speak(text, {
-            voiceName: voiceName,
-            rate: 1.0,
+    chrome.storage.sync.get(['selectedVoice', 'rate'], (result) => {
+        // El popup guarda el nombre completo de la voz (voice.name): se usa tal cual.
+        const opciones = {
+            rate: Math.min(Math.max(parseFloat(result.rate) || 1.0, 0.1), 10),
+            ...(result.selectedVoice ? { voiceName: result.selectedVoice } : {}),
             onEvent: (event) => {
                 if (event.type === 'start') {
                     console.log('🔊 Reproduciendo texto seleccionado');
@@ -44,7 +43,8 @@ function speakText(text) {
                     console.error('❌ Error en TTS:', event.errorMessage);
                 }
             }
-        });
+        };
+        chrome.tts.speak(text, opciones);
     });
 }
 
@@ -68,7 +68,7 @@ async function getFreeModels() {
         // Filtrar modelos gratis
         const freeModels = allModels.filter(m => {
             const pricing = m.pricing;
-            const inputPrice = parseFloat(pricing?.prompt || pricing?.input || -1);
+            const inputPrice = parseFloat(pricing?.prompt ?? pricing?.input ?? -1);
             return inputPrice === 0 && m.id.includes(':free');
         });
 
@@ -114,7 +114,8 @@ async function tryChat(model, prompt, apiKey) {
             throw new Error(`Error ${response.status}: ${JSON.stringify(data.error)}`);
         }
 
-        const aiResponse = data.choices[0].message.content;
+        const aiResponse = data?.choices?.[0]?.message?.content;
+        if (!aiResponse) throw new Error('Respuesta vacía del modelo');
         console.log(`[✅] ${model} respondió correctamente`);
 
         return {
